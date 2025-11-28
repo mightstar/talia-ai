@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # Backend API Server (Development)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: ai-receptionist-backend-dev
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      - TWILIO_PHONE_NUMBER=${TWILIO_PHONE_NUMBER}
+      - APP_URL=${APP_URL:-http://localhost:3000}
+      - TEAMS_WEBHOOK_URL=${TEAMS_WEBHOOK_URL}
+      - CLINIC_NAME=${CLINIC_NAME:-Hope Behavioral Clinic}
+      - CLINIC_TIMEZONE=${CLINIC_TIMEZONE:-America/New_York}
+      - CLINIC_BUSINESS_HOURS_START=${CLINIC_BUSINESS_HOURS_START:-09:00}
+      - CLINIC_BUSINESS_HOURS_END=${CLINIC_BUSINESS_HOURS_END:-17:00}
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - ./backend/data:/app/data
+      - ./backend/logs:/app/logs
+    networks:
+      - app-network
+    command: npm run dev
+
+  # Frontend React App (Development)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: ai-receptionist-frontend-dev
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:3000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - app-network
+    command: npm run dev -- --host 0.0.0.0
+
+networks:
+  app-network:
+    driver: bridge
